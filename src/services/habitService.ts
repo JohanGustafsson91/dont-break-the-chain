@@ -38,6 +38,11 @@ export const updateHabit = async (habitId: string, data: Partial<Habit>) => {
   await updateDoc(habitRef, data);
 };
 
+/** Starts a new chain. Only the time is saved: every marked day stays as it is. */
+export const startHabitOver = async (habitId: string, restartedAt: Date) => {
+  await updateDoc(doc(db, COLLECTIONS.HABITS, habitId), { restartedAt: restartedAt.getTime() });
+};
+
 export const deleteHabit = async (habitId: string) => {
   const activityRef = doc(db, COLLECTIONS.HABITS, habitId);
   return await deleteDoc(activityRef);
@@ -114,6 +119,7 @@ interface FirestoreHabit {
   goal?: Goal;
   streak: FirestoreStreakDay[];
   createdAt?: number;
+  restartedAt?: number;
   order?: number;
 }
 
@@ -126,6 +132,7 @@ function formatHabit(doc: QueryDocumentSnapshot): Habit {
     description: data.description,
     goal: data.goal ?? DAILY_GOAL,
     createdAt: data.createdAt ? new Date(data.createdAt) : undefined,
+    restartedAt: data.restartedAt ? new Date(data.restartedAt) : undefined,
     order: data.order,
     streak: data.streak.map((s) => ({
       date: createDate(new Date(s.date.seconds * 1000)),

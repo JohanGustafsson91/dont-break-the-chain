@@ -70,6 +70,36 @@ describe("habitStatusLine - daily habit, not marked yet", () => {
   });
 });
 
+describe("habitStatusLine - after starting over", () => {
+  // Local evening, which is already the next UTC day west of UTC.
+  const restarted = (d: number, ...streak: Habit["streak"]): Habit => ({
+    ...daily(...streak),
+    createdAt: new Date(2024, 11, 1, 9),
+    restartedAt: new Date(2025, 1, d, 21),
+  });
+
+  it("should start fresh until the first ✓, whatever happened before", () => {
+    expect(line(restarted(15, day(1)))).toBe("Start your first day 🌱");
+    expect(line(restarted(13, day(1)))).toBe("Start your first day 🌱");
+    // Missed yesterday, and Saturdays tend to slip: both belong to the old chain.
+    expect(line(restarted(15, day(13), day(14, "BAD")))).toBe("Start your first day 🌱");
+    expect(line(restarted(15, day(25, "BAD", 0), day(1, "BAD"), day(8, "BAD"), day(9)))).toBe("Start your first day 🌱");
+  });
+
+  it("should count the first week from the restart, without the days before it", () => {
+    expect(line(restarted(12, ...range(1, 5), day(12), day(13)))).toBe("First week: 2 of 7 done 🌱");
+  });
+
+  it("should never say how long ago the last day was", () => {
+    expect(line(restarted(3, day(1), day(4)))).toBe("Start your first day 🌱");
+  });
+
+  it("should still count the days before it toward the record and the share of good days", () => {
+    expect(line(restarted(12, ...range(1, 3), ...range(12, 15)))).toBe("New best: 4 days 🏆");
+    expect(line(restarted(14, ...range(1, 14), day(15, "BAD")))).toBe("Still 93 % good overall");
+  });
+});
+
 describe("habitStatusLine - daily habit, done today", () => {
   it("should celebrate a new record only when there was one to beat", () => {
     expect(line(daily(...range(1, 3), ...range(12, 15)))).toBe("New best: 4 days 🏆");

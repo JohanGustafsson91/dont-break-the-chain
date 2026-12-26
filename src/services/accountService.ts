@@ -32,6 +32,7 @@ export const buildExport = (
     description: habit.description,
     goal: habit.goal,
     createdAt: habit.createdAt?.toISOString(),
+    restartedAt: habit.restartedAt?.toISOString(),
     days: habit.streak.map((day) => ({
       date: toDateKey(day.date),
       status: day.status,

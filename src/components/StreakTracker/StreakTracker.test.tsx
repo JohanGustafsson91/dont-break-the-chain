@@ -27,6 +27,7 @@ vi.mock("../../services/habitService", () => ({
   getHabitById: vi.fn(),
   updateHabit: vi.fn(),
   deleteHabit: vi.fn(),
+  startHabitOver: vi.fn(),
 }));
 
 vi.mock("../../utils/logger", () => ({
@@ -296,6 +297,58 @@ describe("StreakTracker - Complete user journey", () => {
       );
       expect(screen.getByRole("status")).toHaveTextContent("Couldn't delete the habit.");
     });
+  });
+
+  it("should offer to start over only after a broken chain, and save it once confirmed", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const good = (date: string) => ({ date: new Date(date), status: "GOOD" as const, notes: "" });
+    const broken: Habit = {
+      id: "habit-123",
+      name: "Run",
+      description: "",
+      goal: { type: "daily" },
+      streak: [good("2025-02-01"), good("2025-02-02")],
+    };
+    const open = async (habit: Habit) => {
+      vi.mocked(habitService.getHabitById).mockResolvedValue(habit);
+      window.history.pushState({}, "", "/habits/habit-123");
+      const view = renderStreakTracker();
+      await screen.findByDisplayValue("Run");
+      return view;
+    };
+    const startOver = () => screen.queryByRole("button", { name: "Start over" });
+
+    // An active chain, no history yet, or a weekly goal: nothing to start over from.
+    for (const habit of [
+      { ...broken, streak: [good("2025-02-14")] },
+      { ...broken, streak: [] },
+      { ...broken, goal: { type: "weekly" as const, times: 3 } },
+    ]) {
+      const { unmount } = await open(habit);
+      expect(startOver()).not.toBeInTheDocument();
+      unmount();
+    }
+
+    await open(broken);
+    await user.click(startOver()!);
+    const dialog = () => screen.getByRole("alertdialog", { name: "Start a new chain?" });
+    expect(dialog()).toHaveTextContent("Your history and record are kept.");
+    await user.click(within(dialog()).getByRole("button", { name: "Cancel" }));
+    expect(habitService.startHabitOver).not.toHaveBeenCalled();
+
+    vi.mocked(habitService.startHabitOver).mockRejectedValueOnce(new Error("Offline"));
+    await user.click(startOver()!);
+    await user.click(within(dialog()).getByRole("button", { name: "Start over" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Couldn't start over."));
+
+    await user.click(startOver()!);
+    await user.click(within(dialog()).getByRole("button", { name: "Start over" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Your history is still here."));
+    expect(habitService.startHabitOver).toHaveBeenLastCalledWith("habit-123", new Date(2025, 1, 15, 12));
+    // No days are touched, so the record stays.
+    expect(habitService.updateHabit).not.toHaveBeenCalled();
+    expect(within(screen.getByText("Longest").closest(".streak") as HTMLElement).getByText("2")).toBeInTheDocument();
   });
 
   it("should rollback optimistic updates when streak update fails", async () => {

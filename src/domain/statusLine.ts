@@ -90,6 +90,14 @@ export const habitStatusLine = (habit: Habit): string => {
 
   const current = calculateCurrentStreak(habit).count;
   const best = bestBeforeCurrentChain(habit);
+  // Starting over makes the habit new again, but only for the lines about being new:
+  // the record, the share of good days and the comeback rate still use every day.
+  const startedAt = habit.restartedAt ?? habit.createdAt;
+  // The user's local date then, like the days they mark.
+  const startDay = startedAt && getToday(startedAt);
+  const doneSinceStart = getGoodDays(habit).filter(
+    (d) => startDay && createDate(d.date).getTime() >= startDay.getTime(),
+  ).length;
 
   if (todayStatus === HABIT_STATUS.GOOD) {
     const milestone = nextMilestone(current);
@@ -123,20 +131,21 @@ export const habitStatusLine = (habit: Habit): string => {
     return (current + 1) % YEAR === 0 ? t.todayMakesYears((current + 1) / YEAR) : t.todayIsDay(current + 1);
   }
   if (current >= 2 && best >= 2 && current === best) return t.beatYourBest;
+  // Before any line about a miss: those are about the chain the user left behind.
+  if (habit.restartedAt && current === 0 && doneSinceStart === 0) return t.startFirstDay;
   if (missedYesterday) return t.dontMissTwice;
   const hardest = hardestWeekday(habit, today);
   if (hardest && hardest.weekday === today.getUTCDay()) return t.weekdayTendsToSlip(hardest.weekday);
   const milestone = nextMilestone(current);
   if (current >= 3 && milestone && milestone - current <= 3) return t.daysToMilestone(milestone - current, milestone);
   if (current >= 2 && best >= 2 && current > best) return t.recordRun;
-  if (habit.createdAt) {
-    const age = Math.floor((today.getTime() - createDate(habit.createdAt).getTime()) / DAY_MS);
-    if (age >= 1 && age < 7) {
-      const done = getGoodDays(habit).filter((d) => createDate(d.date).getTime() >= createDate(habit.createdAt!).getTime()).length;
-      return t.firstWeek(done);
-    }
+  if (startDay) {
+    const age = Math.floor((today.getTime() - startDay.getTime()) / DAY_MS);
+    if (age >= 1 && age < 7) return t.firstWeek(doneSinceStart);
   }
   if (current > 0) return t.keepGoing(current);
+  // Someone who started over chose to leave the break behind, so don't count its days.
+  if (habit.restartedAt) return t.startFirstDay;
   // A plain fact rather than the same nudge every day; the user decides what's next.
   const lastDone = Math.max(...getGoodDays(habit).map((d) => createDate(d.date).getTime()));
   if (Number.isFinite(lastDone)) return t.lastDone(Math.round((today.getTime() - lastDone) / DAY_MS));

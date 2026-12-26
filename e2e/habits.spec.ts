@@ -113,4 +113,25 @@ test.describe("Habits", () => {
     await expect(card(page, "Run")).toContainText("Day off, chain kept");
     await expect(card(page, "Run")).toContainText("Current 5");
   });
+
+  test("should start over after a broken chain and keep the record", async ({ signedIn: page }) => {
+    await page.evaluate(async () => {
+      await window.__e2e!.seedHabit("Run", "ggggg---");
+      await window.__e2e!.waitForWrites();
+    });
+    await page.reload();
+    await expect(card(page, "Run")).toContainText("Last done 3 days ago");
+    await openHabit(page, "Run");
+
+    await page.getByRole("button", { name: "Start over" }).click();
+    const dialog = page.getByRole("alertdialog", { name: "Start a new chain?" });
+    await expect(dialog).toContainText("Your history and record are kept.");
+    await dialog.getByRole("button", { name: "Start over" }).click();
+    await expect(page.getByRole("status")).toContainText("Your history is still here.");
+
+    await reloadWhenSaved(page);
+    await expect(page.locator(".streak", { hasText: "Longest" })).toContainText("5");
+    await page.getByRole("button", { name: "‹ Habits" }).click();
+    await expect(card(page, "Run")).toContainText("Start your first day 🌱");
+  });
 });

@@ -14,6 +14,8 @@ export interface Habit {
   goal: Goal;
   streak: StreakDay[];
   createdAt?: Date;
+  /** When the user last started over with a new chain. The history before it is kept. */
+  restartedAt?: Date;
   /** Place in the list once the user has sorted it by hand. */
   order?: number;
 }
@@ -134,6 +136,12 @@ export const calculateCurrentStreak = (
     count: lastStreak.length,
   };
 };
+
+/** Whether there is a broken chain to leave behind: a daily habit with ✓ days but no chain. */
+export const canStartOver = (habit: Habit) =>
+  habit.goal.type === "daily" &&
+  getGoodDays(habit).length > 0 &&
+  calculateCurrentStreak(habit).count === 0;
 
 export const calculateLongestStreak = (
   habit: Habit,

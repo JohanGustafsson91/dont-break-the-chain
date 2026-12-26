@@ -54,6 +54,7 @@ describe("accountService - export and account deletion", () => {
           goal: { type: "daily" },
           streak: [{ date: new Date("2025-02-14T00:00:00Z"), status: "GOOD", notes: "5 km" }],
           createdAt: new Date("2025-02-03T09:05:00Z"),
+          restartedAt: new Date("2025-02-13T18:00:00Z"),
         },
       ],
       {
@@ -85,6 +86,7 @@ describe("accountService - export and account deletion", () => {
           description: "",
           goal: { type: "daily" },
           createdAt: "2025-02-03T09:05:00.000Z",
+          restartedAt: "2025-02-13T18:00:00.000Z",
           days: [{ date: "2025-02-14", status: "GOOD", notes: "5 km" }],
         },
       ],
