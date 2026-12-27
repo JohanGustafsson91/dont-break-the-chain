@@ -1,7 +1,7 @@
 import { afterEach, describe, it, expect, vi, onTestFinished } from "vitest";
 import * as firestore from "firebase/firestore";
 import type { DocumentReference, DocumentSnapshot, QuerySnapshot } from "firebase/firestore";
-import { addHabit, getAllHabits, saveHabitOrder } from "./habitService";
+import { addHabit, getAllHabits, saveHabitOrder, startHabitOver } from "./habitService";
 import { setLanguageSetting } from "../i18n/i18n";
 
 vi.mock("firebase/firestore");
@@ -68,6 +68,24 @@ describe("habitService - goals stored in Firestore", () => {
     await expect(getAllHabits()).rejects.toThrow("Not signed in");
     await expect(addHabit()).rejects.toThrow("Not signed in");
     expect(firestore.addDoc).not.toHaveBeenCalled();
+  });
+
+  it("should save when a habit was started over, and read it back", async () => {
+    const restartedAt = new Date("2025-02-15T20:00:00Z");
+    vi.mocked(firestore.updateDoc).mockResolvedValue();
+
+    await startHabitOver("run", restartedAt);
+
+    const saved = vi.mocked(firestore.updateDoc).mock.calls[0][1] as unknown as object;
+    expect(saved).toEqual({ restartedAt: restartedAt.getTime() });
+
+    vi.mocked(firestore.getDocs).mockResolvedValue({
+      docs: [
+        firestoreDoc("run", { name: "Run", description: "", streak: [], order: 0, ...saved }),
+        firestoreDoc("read", { name: "Read", description: "", streak: [], order: 1 }),
+      ],
+    } as unknown as QuerySnapshot);
+    expect((await getAllHabits()).map((h) => h.restartedAt)).toEqual([restartedAt, undefined]);
   });
 
   it("should return habits in the user's order and save only the given places", async () => {

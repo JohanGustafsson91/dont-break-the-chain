@@ -56,12 +56,13 @@ service cloud.firestore {
       function changedFieldsAreValid() {
         let changed = request.resource.data.diff(resource.data).affectedKeys();
         let data = request.resource.data;
-        return changed.hasOnly(['name', 'description', 'goal', 'streak', 'order'])
+        return changed.hasOnly(['name', 'description', 'goal', 'streak', 'order', 'restartedAt'])
           && (!('name' in changed) || isValidName(data.name))
           && (!('description' in changed) || isValidDescription(data.description))
           && (!('goal' in changed) || isValidGoal(data.goal))
           && (!('streak' in changed) || isValidStreak(data.streak))
-          && (!('order' in changed) || isValidOrder(data.order));
+          && (!('order' in changed) || isValidOrder(data.order))
+          && (!('restartedAt' in changed) || data.restartedAt is int);
       }
 
       function isValidNewHabit() {

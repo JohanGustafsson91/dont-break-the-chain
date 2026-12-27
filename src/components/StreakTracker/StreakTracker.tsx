@@ -2,6 +2,7 @@ import { formatGoodShare, formatWeekProgress } from "../../utils/string";
 import { useEffect, useMemo, useState } from "react";
 import type { Goal, Habit } from "../../domain/Habit";
 import {
+  canStartOver,
   countGoodDaysInWeek,
   getGoodDays,
   getBadDays,
@@ -13,6 +14,7 @@ import {
   getHabitById,
   updateHabit,
   deleteHabit,
+  startHabitOver,
 } from "../../services/habitService";
 import { Calendar } from "./Calendar";
 import { createDate, formatDay, getToday, isSameDay } from "../../utils/date";
@@ -200,6 +202,20 @@ export const StreakTracker = () => {
     }
   }
 
+  async function onStartOver() {
+    if (!habit) return;
+    const restartedAt = new Date();
+    try {
+      await startHabitOver(habit.id, restartedAt);
+      setHabit((prev) => prev && { ...prev, restartedAt });
+      // Nothing on this page changes; the new status line is on the habit's card.
+      showToast(m.startedOver);
+    } catch (error) {
+      console.error("Could not start the habit over", { error });
+      showToast(m.startOverFailed);
+    }
+  }
+
   async function saveDay(date: Date, status: Status, notes: string) {
     if (!habit) return;
     const previousHabit = habit;
@@ -327,6 +343,22 @@ export const StreakTracker = () => {
         {/* Below the calendar on purpose: toggling it above would shift the
             grid under the user's finger and turn the next tap into a month change. */}
         {hint ? <div className="StreakTracker-hint">{hint}</div> : null}
+        {canStartOver(habit) ? (
+          <button
+            type="button"
+            className="secondary"
+            onClick={() =>
+              setConfirmation({
+                title: m.startOverTitle,
+                body: m.startOverBody,
+                confirmLabel: m.startOver,
+                onConfirm: onStartOver,
+              })
+            }
+          >
+            {m.startOver}
+          </button>
+        ) : null}
       </div>
 
       <YearOverview streak={habit.streak} />
