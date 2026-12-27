@@ -2,6 +2,14 @@
   gap: 1.375rem;
 }
 
+.outline.StreakTracker-startOver {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  padding: 0;
+}
+
 .StreakTracker-info {
   display: flex;
   flex-direction: column;
