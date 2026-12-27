@@ -21,6 +21,7 @@ import { createDate, formatDay, getToday, isSameDay } from "../../utils/date";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { EditableTextField } from "./EditableTextField";
 import "./StreakTracker.css";
+import { StartOverIcon } from "./StartOverIcon";
 import { StreakStat } from "./StreakStat";
 import { ProgressBar } from "./ProgressBar";
 import { HABIT_STATUS, STREAK_ICONS } from "../../shared/constants";
@@ -95,9 +96,10 @@ export const StreakTracker = () => {
 
   const habitId = habit?.id;
   const habitName = habit?.name;
+  const offerStartOver = habit !== undefined && canStartOver(habit);
 
   useEffect(
-    function renderDeleteOptionInAppBar() {
+    function renderActionsInAppBar() {
       if (!habitId) {
         return;
       }
@@ -114,24 +116,58 @@ export const StreakTracker = () => {
         }
       }
 
+      async function onStartOver() {
+        const restartedAt = new Date();
+        try {
+          await startHabitOver(id, restartedAt);
+          setHabit((prev) => prev && { ...prev, restartedAt });
+          // Nothing on this page changes; the new status line is on the habit's card.
+          showToast(m.startedOver);
+        } catch (error) {
+          console.error("Could not start the habit over", { error });
+          showToast(m.startOverFailed);
+        }
+      }
+
       renderAppBarItems(
-        <button
-          type="button"
-          className="error"
-          onClick={() =>
-            setConfirmation({
-              title: m.deleteTitle,
-              body: m.deleteBody(habitName ?? ""),
-              confirmLabel: m.delete,
-              onConfirm: onDelete,
-            })
-          }
-        >
-          {m.delete}
-        </button>,
+        <>
+          {/* First, so Delete stays in place when this comes and goes. */}
+          {offerStartOver ? (
+            <button
+              type="button"
+              className="outline StreakTracker-startOver"
+              aria-label={m.startOver}
+              title={m.startOver}
+              onClick={() =>
+                setConfirmation({
+                  title: m.startOverTitle,
+                  body: m.startOverBody,
+                  confirmLabel: m.startOver,
+                  onConfirm: onStartOver,
+                })
+              }
+            >
+              <StartOverIcon />
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="error"
+            onClick={() =>
+              setConfirmation({
+                title: m.deleteTitle,
+                body: m.deleteBody(habitName ?? ""),
+                confirmLabel: m.delete,
+                onConfirm: onDelete,
+              })
+            }
+          >
+            {m.delete}
+          </button>
+        </>,
       );
     },
-    [habitId, habitName, renderAppBarItems, navigate, showToast, m],
+    [habitId, habitName, offerStartOver, renderAppBarItems, navigate, showToast, m],
   );
 
   // Only recompute when the habit or language changes, not when the sheet or a dialog opens.
@@ -199,20 +235,6 @@ export const StreakTracker = () => {
       setHabit((prev) =>
         prev && prev.goal === goal ? { ...prev, goal: previousGoal } : prev,
       );
-    }
-  }
-
-  async function onStartOver() {
-    if (!habit) return;
-    const restartedAt = new Date();
-    try {
-      await startHabitOver(habit.id, restartedAt);
-      setHabit((prev) => prev && { ...prev, restartedAt });
-      // Nothing on this page changes; the new status line is on the habit's card.
-      showToast(m.startedOver);
-    } catch (error) {
-      console.error("Could not start the habit over", { error });
-      showToast(m.startOverFailed);
     }
   }
 
@@ -343,22 +365,6 @@ export const StreakTracker = () => {
         {/* Below the calendar on purpose: toggling it above would shift the
             grid under the user's finger and turn the next tap into a month change. */}
         {hint ? <div className="StreakTracker-hint">{hint}</div> : null}
-        {canStartOver(habit) ? (
-          <button
-            type="button"
-            className="secondary"
-            onClick={() =>
-              setConfirmation({
-                title: m.startOverTitle,
-                body: m.startOverBody,
-                confirmLabel: m.startOver,
-                onConfirm: onStartOver,
-              })
-            }
-          >
-            {m.startOver}
-          </button>
-        ) : null}
       </div>
 
       <YearOverview streak={habit.streak} />

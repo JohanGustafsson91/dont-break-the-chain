@@ -314,7 +314,8 @@ describe("StreakTracker - Complete user journey", () => {
       vi.mocked(habitService.getHabitById).mockResolvedValue(habit);
       window.history.pushState({}, "", "/habits/habit-123");
       const view = renderStreakTracker();
-      await screen.findByDisplayValue("Run");
+      // The app bar's buttons come a moment after the page itself.
+      await screen.findByRole("button", { name: "Delete" });
       return view;
     };
     const startOver = () => screen.queryByRole("button", { name: "Start over" });
