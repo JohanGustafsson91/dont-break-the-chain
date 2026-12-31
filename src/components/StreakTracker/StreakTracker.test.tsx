@@ -352,6 +352,50 @@ describe("StreakTracker - Complete user journey", () => {
     expect(within(screen.getByText("Longest").closest(".streak") as HTMLElement).getByText("2")).toBeInTheDocument();
   });
 
+  it("should list the notes newest first, filter on missed days and open a day from its note", async () => {
+    const user = userEvent.setup();
+    const day = (d: number, status: "GOOD" | "BAD" | "REST", notes: string) => ({
+      date: new Date(Date.UTC(2025, 1, d)),
+      status,
+      notes,
+    });
+    vi.mocked(habitService.getHabitById).mockResolvedValue({
+      id: "habit-123",
+      name: "Run",
+      description: "",
+      goal: { type: "daily" },
+      streak: [
+        { ...day(1, "BAD", "Travelling"), date: new Date("2024-12-30T00:00:00Z") },
+        day(3, "GOOD", "5 km"),
+        day(9, "BAD", "Had a cold"),
+        day(4, "GOOD", "In the rain"),
+        day(5, "REST", "Sore legs"),
+        day(6, "GOOD", ""),
+        day(7, "GOOD", "New shoes"),
+        day(8, "GOOD", "  "),
+      ],
+    });
+    window.history.pushState({}, "", "/habits/habit-123");
+    renderStreakTracker();
+
+    const list = await screen.findByRole("region", { name: "Notes" });
+    const items = () => within(list).getAllByRole("listitem").map((li) => li.textContent);
+    const texts = (...notes: string[]) => notes.map((n) => expect.stringContaining(n));
+
+    // Six notes: the five newest first, then all. Days without a note are left out.
+    expect(items()).toEqual(texts("Had a cold", "New shoes", "Sore legs", "In the rain", "5 km"));
+    await user.click(within(list).getByRole("button", { name: "Show all 6" }));
+    expect(items()).toHaveLength(6);
+    expect(items()[5]).toMatch(/2024.*Travelling/);
+
+    await user.click(within(list).getByRole("button", { name: "Only ✗" }));
+    expect(items()).toEqual(texts("Had a cold", "Travelling"));
+
+    await user.click(within(list).getByRole("button", { name: /Had a cold/ }));
+    expect(screen.getByRole("heading", { name: /February 9/ })).toBeInTheDocument();
+    expect(screen.getByLabelText("Note")).toHaveValue("Had a cold");
+  });
+
   it("should rollback optimistic updates when streak update fails", async () => {
     const user = userEvent.setup();
 

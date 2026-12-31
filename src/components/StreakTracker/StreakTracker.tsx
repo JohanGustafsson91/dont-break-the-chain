@@ -34,6 +34,7 @@ import { useToast } from "../Toast/Toast.Context";
 import { GoalSelect } from "./GoalSelect";
 import { getInsights } from "../../domain/insights";
 import { YearOverview } from "./YearOverview";
+import { NotesList } from "./NotesList";
 import { useLanguage, useMessages } from "../../i18n/i18n";
 import { streakTrackerMessages } from "./messages";
 
@@ -379,6 +380,8 @@ export const StreakTracker = () => {
           </ul>
         </section>
       ) : null}
+
+      <NotesList streak={habit.streak} onSelectDate={setActiveDate} />
 
       {activeDate ? (
         <BottomSheet onClose={() => setActiveDate(undefined)}>

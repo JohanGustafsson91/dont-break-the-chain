@@ -48,7 +48,7 @@ test.describe("Habits", () => {
     await openHabit(page, "Yoga");
     await holdDay(page, new Date().getDate());
     await tap(page.getByRole("radio", { name: "Done" }));
-    await page.getByLabel("Note").fill("Felt great");
+    await page.getByRole("textbox", { name: "Note" }).fill("Felt great");
     await page.getByRole("button", { name: "Done", exact: true }).click();
     await page.evaluate(() => window.__e2e!.waitForWrites());
     await page.getByRole("button", { name: "‹ Habits" }).click();

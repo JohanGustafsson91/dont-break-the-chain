@@ -23,30 +23,30 @@ test.describe("A habit's calendar", () => {
 
     await holdDay(page, today);
     await tap(page.getByRole("radio", { name: "Done" }));
-    await page.getByLabel("Note").fill("Legs day");
+    await page.getByRole("textbox", { name: "Note" }).fill("Legs day");
     await page.getByRole("button", { name: "Done", exact: true }).click();
 
     await reloadWhenSaved(page);
     await expect(calendarDay(page, today)).toHaveClass(/Calendar-day_success/);
     await expect(calendarDay(page, today)).toContainText("*"); // has a note
     await holdDay(page, today);
-    await expect(page.getByLabel("Note")).toHaveValue("Legs day");
+    await expect(page.getByRole("textbox", { name: "Note" })).toHaveValue("Legs day");
 
     // Change it to ✗ and edit the note; both are kept.
     await tap(page.getByRole("radio", { name: "Missed" }));
-    await page.getByLabel("Note").fill("Skipped, sore legs");
+    await page.getByRole("textbox", { name: "Note" }).fill("Skipped, sore legs");
     await page.getByRole("button", { name: "Done", exact: true }).click();
     await reloadWhenSaved(page);
     await expect(calendarDay(page, today)).toHaveClass(/Calendar-day_error/);
     await holdDay(page, today);
-    await expect(page.getByLabel("Note")).toHaveValue("Skipped, sore legs");
+    await expect(page.getByRole("textbox", { name: "Note" })).toHaveValue("Skipped, sore legs");
 
     // Unmarking would delete the note, so it asks first.
     await tap(page.getByRole("radio", { name: "Missed" }));
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toContainText("Skipped, sore legs");
     await dialog.getByRole("button", { name: "Remove" }).click();
-    await expect(page.getByLabel("Note")).toBeDisabled();
+    await expect(page.getByRole("textbox", { name: "Note" })).toBeDisabled();
   });
 
   test("should not allow marking days in the future", async ({ signedIn: page }) => {
