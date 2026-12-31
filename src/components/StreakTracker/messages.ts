@@ -133,3 +133,20 @@ export const yearOverviewMessages = defineMessages({
     status: { GOOD: "✓", BAD: "✗", REST: "fridag", NOT_SPECIFIED: "inte markerad" },
   },
 });
+
+export const notesListMessages = defineMessages({
+  en: {
+    title: "Notes",
+    onlyMissed: "Only ✗",
+    showAll: (count: number) => `Show all ${count}`,
+    showFewer: "Show fewer",
+    status: { GOOD: "Done", BAD: "Missed", REST: "Day off", NOT_SPECIFIED: "Not marked" },
+  },
+  sv: {
+    title: "Anteckningar",
+    onlyMissed: "Bara ✗",
+    showAll: (count: number) => `Visa alla ${count}`,
+    showFewer: "Visa färre",
+    status: { GOOD: "Klar", BAD: "Missad", REST: "Fridag", NOT_SPECIFIED: "Inte markerad" },
+  },
+});

@@ -172,7 +172,8 @@
     grid-template-areas:
       "summary calendar"
       "year year"
-      "insights insights";
+      "insights insights"
+      "notes notes";
     column-gap: 2.5rem;
     align-content: start;
   }
@@ -193,5 +194,9 @@
 
   .StreakTracker-insights {
     grid-area: insights;
+  }
+
+  .StreakTracker > .NotesList {
+    grid-area: notes;
   }
 }
